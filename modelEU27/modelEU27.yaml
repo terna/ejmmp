@@ -1,5 +1,5 @@
 #parameters for modelEU27.ipynb
-howManyCycles: 6
+howManyCycles: 2
 seed924: 12345
 myRandom.seed: [12345, 12346, 12347, 12348, 12349, 12350, 12351, 12352, 12353, 12354, 12355, 12356, 12357, 12358, 12359, 12360,
                 12361, 12362, 12363, 12364, 12365, 12366, 12367, 12368, 12369, 12370, 12371, 12372, 12373, 12374, 12375, 12376,
@@ -22,8 +22,8 @@ localPreferenceI: 1 #1.5 # it is a multiplier, so 1 means no local preference
 maxSupplierMatchingRepeatI: 5 #number of search repetitions after default initial action; 0 mean no repetitions; fraction as a probability of 
 localPreferenceI_ImputedRents: 20 #1.5 # it is a multiplier, so 1 means no local preference
 import: True
-randomize_country_order: true
-investmentQuantityAdjustmentList: [[10, 99, 99, "All", 2, 0.1], [99, 27, 99, "All", 2, 0.1]] 
+randomize_country_order: true #false
+investmentQuantityAdjustmentList: [ ] #[[10, 99, 99, "All", 2, 0.1], [99, 27, 99, "All", 2, 0.1]] 
 # (country, sector, dimensional class, type of good, starting month, specificInvAdjustment) # investmentQuantityAdjustment < 1 if reducing; > 1 if increasing
 # country 0-26 (follow above list) ; sector 1-64 (agri is 1 not 0); dimensional class: 0-4 + 99 jolly; type "C"-"I"-"Int"-"All"; 1 is the first month
 stop_technical_print: true
