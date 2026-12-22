@@ -23,7 +23,7 @@ maxSupplierMatchingRepeatI: 5 #number of search repetitions after default initia
 localPreferenceI_ImputedRents: 20 #1.5 # it is a multiplier, so 1 means no local preference
 import: True
 randomize_country_order: true
-supplier_substitution_probability: 0.1  # 1.0 always changing
+supplier_substitution_probability: 0.01  # 1.0 always changing | 0.0 never changing
 investmentQuantityAdjustmentList: [[99, 99, 99, "All", 2, 0.]] #, [99, 27, 99, "All", 2, 0.1]] 
 # (country, sector, dimensional class, type of good, starting month, specificInvAdjustment) # investmentQuantityAdjustment < 1 if reducing; > 1 if increasing
 # country 0-26 (follow above list) ; sector 1-64 (agri is 1 not 0); dimensional class: 0-4 + 99 jolly; type "C"-"I"-"Int"-"All"; 1 is the first month
