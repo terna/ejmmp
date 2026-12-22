@@ -22,7 +22,7 @@ localPreferenceI: 1 #1.5 # it is a multiplier, so 1 means no local preference
 maxSupplierMatchingRepeatI: 5 #number of search repetitions after default initial action; 0 mean no repetitions; fraction as a probability of 
 localPreferenceI_ImputedRents: 20 #1.5 # it is a multiplier, so 1 means no local preference
 import: True
-randomize_country_order: true #false
+randomize_country_order: true
 supplier_substitution_probability: 0.0  # always changing
 investmentQuantityAdjustmentList: [[99, 99, 99, "All", 2, 0.]] #, [99, 27, 99, "All", 2, 0.1]] 
 # (country, sector, dimensional class, type of good, starting month, specificInvAdjustment) # investmentQuantityAdjustment < 1 if reducing; > 1 if increasing
