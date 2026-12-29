@@ -1,0 +1,111 @@
+# Indices and conventions
+i|Firm or buyer. An aggregate over i includes only firms owned by the rank under consideration until MPI reduction.
+j|Supplier firm, in tape order when matching. Distinct from the Python loop index j used for inputs.
+s|Sector number, 1…64. Its Python array index is s − 1. In a sum over a 65-row reporting array include its extra row.
+c|Country index 0…26. Position 27 holds EU27 totals.
+g|Production type C, I or Int. Only I and Int enter supplier markets.
+r|MPI rank, 0…R−1.
+t|Simulation month, starting at 1. Unless shown, all quantities refer to this month.
+h|Population table row, numbered from zero.
+k|Dummy summation or position index. Its range follows the indexed object.
+b|Employment size class, also the set of workforce sizes it contains.
+n|Number of workers in an employment-size draw.
+a|Lowercase a with a firm index is its stable global address, Firm.address.
+ℓ|Local row number of a firm, uid[0].
+F|Set of firms selected by the indicated rank, country, sector or production type. A dot means all values on that dimension.
+S|Firm sector, Firm.sector, numbered from 1.
+C|Country of a firm, Firm.country. The quoted label “C” instead denotes consumption.
+G|Production type of a firm, Firm.productionType.
+# Population and production
+N|Actual firm count, totalFirmNumber. Indexed by rank for local counts.
+N₀|Requested firm count, howManyFirms.
+Nₑ|Reference population, Eu_FirmNumber, 42,251,874 firms.
+R|MPI process count, rankNum.
+f|Population share of a table row.
+ν|Number of firms assigned to a population table row.
+o|Starting global address of a population row, rowFirmOffsets924.
+d|Within-row globalFirmIndex, starting at 0.
+ω|Raw worker_distribution weight at a given workforce size.
+L|Labor in workers, labor. With a country index, countWorkers.
+K|Capital in thousands of euros, capital. A prime denotes the updated stock.
+Lᵖ|Labor actually used to calculate the target, productiveLabor.
+Kᵖ|Capital actually used to calculate the target, productiveCapital, thousands of euros.
+κ|Country-adjusted capital per worker, countryRecipe, thousands of euros.
+κ₀|Unadjusted capital per worker, recipe.
+α|Country capital adjustment, adjustingCoefficient or agri_adjustingCoefficient.
+β|Country wage adjustment, lc_countries or the agricultural coefficient.
+Kₗ|Lower capital bound from row[11], thousands of euros.
+Kᵤ|Upper capital bound from row[12], thousands of euros.
+w|Annual wage per worker in euros, wage.
+w₀|Base wage from row[14], before adjustment.
+ρ|Annual return on capital, capitalR, expressed as a fraction.
+μ|Gross markup factor, plannedMarkup or markupTentative.
+A|Intermediate input in euros per euro of value added, intermediateInputs[input−1][buyer sector−1].
+V₀|Estimated value added for the month preceding the simulation, estimatedAddedValueTminus1, euros.
+Vᵀ|Target monthly value added, targetAddedValue, euros.
+V|Actual monthly value added in euros, actualAddedValue or its sum countActualAddedValue. With a type index, addedValueByType.
+H|Intermediate inventory by firm and input sector, intermediateWarehouse, euros. Superscripts − and + mean after production and after purchases.
+U|Value of inputs withdrawn, intermediateWarehouseWithdraw, euros.
+Q|New gross output, euros. With aggregate indices, total supply of the indicated group.
+O|Live supplier outputWarehouse in euros.
+Ô|Frozen outputWarehouseSnapshot used for matching, euros.
+# Orders and transactions
+D|Signed intermediate refill requirement in euros before clipping at zero.
+B|Outstanding order in euros, sharedBuyerResidualDemand. A prime means after one purchase. A superscript end means after EU27 contacts.
+δ|Annual replacement rate, substitutionRate or substitutionRateL.
+λ|Investment multiplier, specificInvAdjustment. Indexed by rule when selecting a scenario.
+η|Scale conversion for replacement flows of the imputed-rents sector.
+θ|Investment share from invSharesNp, overridden for sector 44.
+J|Monthly planned replacement by firm, thousands of euros, contributing to firmSubstitutions.
+I|Investment goods delivered, investmentGoodsPurchased, thousands of euros. The quoted label “I” is the production type.
+Ω|Country share of imputed-rent ownership, eu27_owners.
+P|Amount bought from an EU27 supplier at one contact, euros. A sum includes all contacts in the indicated market.
+Z|Accumulated lost sales, sharedLostSales, euros. Counts failed quantities at each contact.
+M|Imports in euros, aggregated by buyer country and supplier sector. Market index “Int” or “I”.
+X|Potential exports in euros, aggregated by supplier country and sector. No realized foreign sale is assumed.
+χ|Import switch, 1 when enabled and 0 otherwise.
+p|Probability of attempting to leave a capable previous supplier, supplier_substitution_probability.
+u|Uniform draw in [0,1). A common offset is used in systematic matching.
+x|Mixed unsigned 64-bit integer in deterministic_firm_uniform.
+m|Domestic supplier weight multiplier for the relevant market and buyer.
+W|Nonnegative supplier weight after domestic preference.
+T|Cumulative weight on the permuted supplier tape.
+z|Buyer point on the supplier tape, buyer_points.
+π|Permutation of countries, or the identity ordering if randomization is disabled.
+ε|Independent standard Gumbel shock for the construction ranking.
+γ|Requested number of extra rounds for a market.
+# Accounts and reporting
+E|Monthly employee compensation in euros, countEmployeeCompensations.
+Y|Monthly capital return in thousands of euros, countCapitalR.
+φ|Population scaling factor, propFactor. Before consolidation the denominator can be the local count.
+Π|Markup-inclusive capital return shown in the text table, millions of euros.
+GDP|Model income proxy gdp_eu27 used for consumption, millions of euros.
+σ|Country consumption share from consumptionShares, private or government.
+Cons|Private or government consumption estimate, millions of euros.
+Fₐ|Number of agricultural, forestry and fishing firms, countAFF_Firms.
+Lₐ|Workers in those firms, countAFF_WorkerNumber.
+Λ|Any additive quantity explicitly aggregated in the associated equation. Units follow its source field.
+v|Packed vector of rank results, localResults or totalResults, with units varying by position.
+Δ|Difference between two reported quantities, in the unit shown.
+# Computation and diagnostics
+τ|Scheduler tick or measured timestamp in seconds, as identified by its label.
+ξ|Seed selected for a given random stream.
+ℋ|Supplier history indexed by market, input sector and buyer address. −1 indicates no incumbent.
+ℬ|Memory payload in bytes, excluding object and MPI overhead.
+ℒ|Supplier lock state. Only one transaction can hold a given lock.
+𝒜|Number of lock acquisitions, acquireCalls.
+𝒟|Failed compare-and-exchange attempts, failedAttempts.
+y|Observed value in statistics. A bar denotes the sample mean.
+ŷ|Estimated value in statistics.
+e|Observed minus estimated value.
+nₒ|Number of observations in statistics.
+MAE|Mean absolute error, in the input unit.
+RMSE|Root mean squared error, in the input unit.
+MAPE|Mean absolute percentage error, percent.
+r²|Score returned as r2 by statistics. This implementation takes a square root.
+# Reading the notation
+∑|Sum over the indicated index. A restriction underneath selects only the matching firms or sectors. A union ⋃ joins sets, ∩ selects their overlap and |F| counts members.
+𝟙|Indicator equal to one if the test is true and zero otherwise. Pr denotes probability.
+′|After the update. The arrow ← assigns a value and ↔ connects a mathematical quantity to its storage location.
+⁻|Post-production inventory. The superscript + indicates post-purchase inventory and end denotes the residual after all EU27 purchases.
+⌊|Floor rounds down. trunc drops the fractional part, round uses the indicated precision, mod gives the remainder and ln is the natural logarithm.

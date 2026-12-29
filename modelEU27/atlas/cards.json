@@ -1,0 +1,633 @@
+{
+  "setup": {
+    "group": "Setup",
+    "title": "Start the MPI processes",
+    "desc": "Each rank reads modelEU27.yaml and works out which firms it will own.",
+    "detail": "COMM_WORLD supplies rank and rankNum. The population stream falls back to the first seed, while Repast4Py and NumPy use the entry for this rank. Provide one entry per rank.",
+    "refs": [
+      "allocation",
+      "clock"
+    ],
+    "params": [
+      "seed924",
+      "myRandom.seed",
+      "howManyFirms",
+      "stop_super_technical_print"
+    ],
+    "baseline": "3a4dbfb4f9f20d3ee59a9a4b9084d70146cfc0876fb7bd7bf8583fa9e781ce8f"
+  },
+  "allocation": {
+    "group": "Agents",
+    "title": "Divide 924 population rows among ranks",
+    "desc": "A firm has the same position in the synthetic population even if a different rank owns it.",
+    "detail": "Compute global counts and rowFirmOffsets first. Assign blocks of indices to the least loaded rank. Each interval includes its lower bound and excludes its upper bound. Rounding can move the total away from the requested population.",
+    "refs": [
+      "creation",
+      "setup"
+    ],
+    "params": [
+      "howManyFirms",
+      "seed924"
+    ],
+    "baseline": "98ecfaac284dc31e2271ed33410ac847e263e4075b909c70710d24fd40d28e91"
+  },
+  "workers": {
+    "group": "Agents",
+    "title": "Draw employment within a size class",
+    "desc": "How many workers does a firm employ once its size class is known?",
+    "detail": "The routine rescales worker_distribution separately for 1\u20139, 10\u201319, 20\u201349, 50\u2013249 and 250\u20131849 workers. This preserves relative weights within each class.",
+    "refs": [
+      "creation"
+    ],
+    "params": [],
+    "baseline": "9a7c24613f05e0e5995d1d8ec0ff9ebd38696f57c654303334cbd7cbc432f086"
+  },
+  "clock": {
+    "group": "Setup",
+    "title": "Follow one month on the scheduler",
+    "desc": "Repast4Py creates firm subsets once at tick 0. Seven recurring events then run in a fixed order.",
+    "detail": "0.10 supply \u00b7 0.20 demand \u00b7 0.35 suppliers \u00b7 0.355 capital \u00b7 0.36 country totals \u00b7 0.40 rank totals \u00b7 0.70 reporting. Timing wrappers preserve these offsets. The first supply call moves count_months from \u22121 to 0.",
+    "refs": [
+      "subsets",
+      "supply",
+      "demand",
+      "markets",
+      "capital",
+      "countries",
+      "reduce",
+      "report"
+    ],
+    "params": [
+      "howManyCycles",
+      "stop_detailed_timing",
+      "supplier_substitution_probability"
+    ],
+    "baseline": "83ac41d650816b734a367260f7495001f88eb28ef96440fb22989ec1ff7923d6"
+  },
+  "data": {
+    "group": "Setup",
+    "title": "Load the structural data",
+    "desc": "Country and sector tables connect firm attributes to the EU economy.",
+    "detail": "The investment selector maps 0 to invTableNoNama, 1 to invTableNama and 2 to invTableNamaIPF. Keep the country list in its original order. Country indices start at 0, sector numbers at 1. Index 27 in a country total denotes EU27.",
+    "refs": [
+      "creation",
+      "demand"
+    ],
+    "params": [
+      "tableOfInvestmentShares",
+      "selected_countries",
+      "useSmartCapital",
+      "investmentQuantityAdjustmentList",
+      "howManyFirms"
+    ],
+    "baseline": "10330c5136f11ccb2412adbcfdb6aa0e51891bf288d12afe1a51284db33abf71"
+  },
+  "firm": {
+    "group": "Agents",
+    "title": "What does a firm know at birth?",
+    "desc": "A Repast4Py UID identifies the local object. Its global address is assigned separately.",
+    "detail": "Labor, capital, wage, capital return and planned markup give an estimate of last month\u2019s value added. The calculation converts thousands of euros to euros and annual amounts to monthly amounts. That estimate seeds inventories.",
+    "refs": [
+      "creation",
+      "inventory",
+      "fields"
+    ],
+    "params": [
+      "plannedMarkup"
+    ],
+    "baseline": "6777cabbf624dd274763ee65af2680ea9adbf53f052e7e53b4a19c0ece088c03"
+  },
+  "creation": {
+    "group": "Agents",
+    "title": "Create the synthetic firms",
+    "desc": "Each rank constructs only the firms in its assigned intervals.",
+    "detail": "A seed based on the population, table row and within-row index determines firm characteristics. Country and productivity adjustments enter before the Firm is added to the context. A stable address links the object to its shared slots.",
+    "refs": [
+      "allocation",
+      "workers",
+      "firm",
+      "inventory"
+    ],
+    "params": [
+      "howManyFirms",
+      "plannedMarkup",
+      "useSmartCapital"
+    ],
+    "baseline": "44a071e7132f624de5335c8cc276573720f2bd4285d9a7e662d258e6806d501b"
+  },
+  "inventory": {
+    "group": "Agents",
+    "title": "Give each firm its first inputs",
+    "desc": "Every local firm starts with 64 quantities of intermediate goods.",
+    "detail": "The row indexed by uid[0] stores intermediateInputs[j, sector\u22121] times estimatedAddedValueTminus1. The temporary estimate is then deleted. Investment purchases and investment export balances also have local arrays.",
+    "refs": [
+      "firm",
+      "supply",
+      "refill"
+    ],
+    "params": [],
+    "baseline": "2dcc2e5aacf3deeca233d5add499cfc9f3489ba933a49138849ea66e15e9003f"
+  },
+  "fields": {
+    "group": "Memory",
+    "title": "Read local and shared firm state",
+    "desc": "The same Python property syntax hides two different indexing conventions.",
+    "detail": "A local inventory row belongs to uid[0]. Shared output and lost sales use address. Before shared storage is ready, targetAddedValue has a private backing field. save packages identity and metadata for serialization.",
+    "refs": [
+      "inventory",
+      "windows",
+      "proxy"
+    ],
+    "params": [],
+    "baseline": "f0de021a5beb1c0db7d84bc7661d1db1228b029465a7d810e5fefb9951492e3f"
+  },
+  "windows": {
+    "group": "Memory",
+    "title": "Map the shared market arrays",
+    "desc": "All ranks must belong to one shared-memory domain. The constructor stops if the shared communicator is smaller than COMM_WORLD.",
+    "detail": "allgather supplies firm counts. Split_type checks locality. Rank 0 reserves storage and Shared_query exposes it as NumPy views. Live output and the frozen output snapshot have distinct roles. Residual orders and matched addresses can be reused sector by sector.",
+    "refs": [
+      "history",
+      "metadata",
+      "snapshot",
+      "close"
+    ],
+    "params": [],
+    "baseline": "51c173b343e4e8b608c6f088b8b9fa56cc1db98b7f6e08ca68adbf1a57fdc994"
+  },
+  "history": {
+    "group": "Memory",
+    "title": "Remember the last supplier",
+    "desc": "A buyer can remember a different supplier for each of 64 sectors in each of two markets.",
+    "detail": "supplierHistory has shape (2, 64, N). Slot 0 covers intermediates and slot 1 investment. An int32 value of \u22121 means no previous supplier. At one million firms the window alone uses 512 MB in decimal units, shared across ranks. Omitting the probability skips this allocation.",
+    "refs": [
+      "probability",
+      "matching",
+      "refill",
+      "investment"
+    ],
+    "params": [
+      "supplier_substitution_probability"
+    ],
+    "baseline": "a076d285bed30173850ebb55e96cbb23dff7e33436b64fd44c03e64fe4a32e02"
+  },
+  "metadata": {
+    "group": "Memory",
+    "title": "Prepare the shared address book and locks",
+    "desc": "Each global address has a country, sector, production type and supplier lock.",
+    "detail": "Rank 0 initializes arrays before the first barrier. A lock belongs to one supplier, so unrelated suppliers can process transactions independently. The metadata will be populated by the owning ranks.",
+    "refs": [
+      "publish",
+      "atomic",
+      "windows"
+    ],
+    "params": [],
+    "baseline": "bd024a4f8f8da02b8c85c84164bc4913259a92a4df57ba497e0ad75fa620bca5"
+  },
+  "atomic": {
+    "group": "Memory",
+    "title": "Protect competing purchases with C11 atomics",
+    "desc": "Two buyers may reach the same supplier before either has observed the other\u2019s purchase.",
+    "detail": "The helper uses an atomic compare-and-exchange to acquire the supplier lock. It updates stock and lost sales inside the critical section, then releases the lock. A barrier coordinates loading the compiled library. Locking does not prescribe which buyer wins.",
+    "refs": [
+      "purchase",
+      "locks",
+      "publish"
+    ],
+    "params": [],
+    "baseline": "d468dd636f4a13a743abc15c89ca07dc3e6d83f1debe2cdebd10de7081678941"
+  },
+  "publish": {
+    "group": "Memory",
+    "title": "Publish firm attributes to all ranks",
+    "desc": "The owner writes its firms\u2019 metadata into slots indexed by global address.",
+    "detail": "ctypes pointers connect the C helper to the arrays. After the barrier, each rank checks for unassigned country, sector or production type entries. Remote suppliers can now be read through proxies.",
+    "refs": [
+      "metadata",
+      "proxy",
+      "subsets"
+    ],
+    "params": [],
+    "baseline": "f7e9da47afd88cc181d41dda711bf399d5fd6b404e5687c8baacdce1ac3be9fc"
+  },
+  "address": {
+    "group": "Agents",
+    "title": "Represent a remote firm by an address",
+    "desc": "AgentProxy carries a single integer that identifies a real firm in the shared arrays.",
+    "detail": "The address is enough to find shared fields. It is independent of the local position in the owning rank\u2019s context.",
+    "refs": [
+      "proxy",
+      "creation"
+    ],
+    "params": [],
+    "baseline": "da9d11f1a268f9c56ec70501d2b8b1490876cc626ac80941d503fa613970c296"
+  },
+  "proxy": {
+    "group": "Agents",
+    "title": "Look up remote suppliers",
+    "desc": "FirmProxy exposes supplier attributes without creating a Repast4Py ghost.",
+    "detail": "Properties read the shared fields at the inherited address and decode the production type. An owner keeps the full Firm object. Other ranks can inspect supplier state without replicating its 64 input inventories.",
+    "refs": [
+      "address",
+      "fields",
+      "subsets"
+    ],
+    "params": [],
+    "baseline": "d89d1672fbb968936c7e68fa90e06baabb57cf87e79e657fd2098345d86459db"
+  },
+  "subsets": {
+    "group": "Agents",
+    "title": "Build the market lists",
+    "desc": "At tick 0, separate the firms that a rank operates from the suppliers it can reach.",
+    "detail": "Local buyers are grouped by country. Global supplier lists include remote Int and I proxies. Stable address arrays let a coordinator match a whole country. Dedicated indices identify imputed rents and construction.",
+    "refs": [
+      "proxy",
+      "markets",
+      "special"
+    ],
+    "params": [],
+    "baseline": "710e0dae0da11e589cc3de04c7e7d78a440b99ca9a39f0451edc4bfbbbf48275"
+  },
+  "supply": {
+    "group": "Production",
+    "title": "From productive capacity to actual value added",
+    "desc": "A firm can use only the labor and capital that work together and the inputs it has in stock.",
+    "detail": "The markup sets targetAddedValue. For coefficients above 0.01, a stock below 99% of current requirements reduces actualAddedValue to the feasible level. The loop checks all 64 inputs. Output and country totals then reflect the constraint.",
+    "refs": [
+      "inventory",
+      "demand",
+      "refill"
+    ],
+    "params": [
+      "plannedMarkup"
+    ],
+    "baseline": "a6420bf4c76c70cc9f8e5c605657941acb821b3adce173a9ffaf303b09518988"
+  },
+  "demand": {
+    "group": "Production",
+    "title": "Translate the scenario into investment orders",
+    "desc": "The firm begins each month with an investment multiplier of 1. Matching active rules overwrite it in list order.",
+    "detail": "Each row specifies country, sector, size class, product type, first month and multiplier. 99 is a wildcard for the first three fields but disables a rule in the month field. All matches every product type. The last applicable row wins. A multiplier of zero suppresses new replacement orders while depreciation continues.",
+    "refs": [
+      "orders",
+      "capital",
+      "data"
+    ],
+    "params": [
+      "investmentQuantityAdjustmentList"
+    ],
+    "baseline": "550a4c3ec703d8598b4421eeee60ecbe86efc875f53b121d76e01ee69dc0c0dd"
+  },
+  "orders": {
+    "group": "Production",
+    "title": "How much must one supplier sector deliver?",
+    "desc": "Replacement capital is split across supplier sectors and expressed in euros.",
+    "detail": "Sector 44 buys only construction, supplier index 26. Sector 45 uses the long-life replacement rate with sector shares. The function multiplies replacement capital by the scenario factor, supply share and 1,000, then floors the order at zero.",
+    "refs": [
+      "demand",
+      "investment",
+      "special"
+    ],
+    "params": [
+      "investmentQuantityAdjustmentList",
+      "tableOfInvestmentShares"
+    ],
+    "baseline": "e564d485e1cf852fec2c2043a4018e7842bec938fa1f374eef7ba9ae18f79df9"
+  },
+  "markets": {
+    "group": "Markets",
+    "title": "Run both markets for the month",
+    "desc": "selectSuppliers coordinates the entire purchase phase. Intermediate inputs precede replacement investment.",
+    "detail": "After freezing initial stock, the model validates repeat limits and local weights, prepares eligibility and executes the markets. Each integer repeat adds one attempt after the first. The fractional part gives a probability of one more attempt. Incumbent priority has a separate round.",
+    "refs": [
+      "snapshot",
+      "draws",
+      "refill",
+      "investment",
+      "exports"
+    ],
+    "params": [
+      "restocking",
+      "maxRefillRepeatInt",
+      "maxSupplierMatchingRepeatI",
+      "import",
+      "globalMatchingSeed"
+    ],
+    "baseline": "7cedc0768e4c4feff504924c126e5d5f8a082ae62d6fed12270377e561629449"
+  },
+  "snapshot": {
+    "group": "Memory",
+    "title": "Freeze output before matching",
+    "desc": "The first barrier waits for production. The second waits for the common snapshot.",
+    "detail": "Shared rank 0 copies current output and clears lost sales. Matching reads frozen weights. Actual purchases consume live stock, so a contact does not guarantee delivery.",
+    "refs": [
+      "markets",
+      "matching",
+      "purchase"
+    ],
+    "params": [],
+    "baseline": "196d31c45930cac739a1b0f017f24d3e7cd88b0471603367400a5263a13d42c3"
+  },
+  "probability": {
+    "group": "Markets",
+    "title": "Keep or replace a supplier",
+    "desc": "A missing key disables relationship memory. Zero and one are both valid probabilities and still allocate history.",
+    "detail": "A capable incumbent must cover the entire residual order in the snapshot. It gets priority if the draw is at least p. A missing or incapable supplier triggers search. The observed turnover rate can therefore differ from p.",
+    "refs": [
+      "history",
+      "matching"
+    ],
+    "params": [
+      "supplier_substitution_probability"
+    ],
+    "baseline": "4bf2a310e512d6afe0803419f6cf9bb180cf0f63fe25aaa9ee43599bb02b6559"
+  },
+  "draws": {
+    "group": "Markets",
+    "title": "Choose buyers for fractional rounds",
+    "desc": "A stable firm address, period and seed determine a reproducible uniform draw.",
+    "detail": "Both the coordinator and the buyer\u2019s owner need the same eligibility decision. The calculation does not depend on the rank that happens to own the buyer.",
+    "refs": [
+      "markets",
+      "order"
+    ],
+    "params": [
+      "maxRefillRepeatInt",
+      "maxSupplierMatchingRepeatI",
+      "globalMatchingSeed"
+    ],
+    "baseline": "141c7b0ffe33e53969cd9737b11ef4120c6090d9240d6c1eef488cd4165c94b1"
+  },
+  "order": {
+    "group": "Markets",
+    "title": "Vary country order by sector",
+    "desc": "The country sequence can change independently across months, sectors and markets.",
+    "detail": "SeedSequence includes the period, sector and a distinct stream for Int and I. All ranks derive the same permutation for that combination. With randomization off they use indices 0 to 26. Concurrent purchases can still interleave.",
+    "refs": [
+      "refill",
+      "investment"
+    ],
+    "params": [
+      "randomize_country_order",
+      "globalMatchingSeed"
+    ],
+    "baseline": "594f3e1a90f482b68d4894439efe606f1d241c433558435fbeba9a9c252f3980"
+  },
+  "matching": {
+    "group": "Markets",
+    "title": "Match two weighted tapes",
+    "desc": "How does a residual order become a supplier address? Buyer segments represent outstanding demand. Supplier segments represent available output in a frozen snapshot.",
+    "detail": "The priority pass considers existing relationships. Open search permutes suppliers, multiplies domestic weights by the local preference and locates buyer points in cumulative weights with searchsorted. A redraw excludes the previous supplier when an alternative exists. \u22121 indicates no contact.",
+    "refs": [
+      "probability",
+      "order",
+      "purchase"
+    ],
+    "params": [
+      "localPreferenceInt",
+      "localPreferenceI",
+      "localPreferenceI_ImputedRents"
+    ],
+    "baseline": "d35bc8e49cc6127ea4c4209de11036cb526f1cbd45a954e6b9fc9903c9cd93d9"
+  },
+  "purchase": {
+    "group": "Markets",
+    "title": "Settle one purchase",
+    "desc": "The amount delivered depends on live stock at the instant of purchase.",
+    "detail": "A single rank takes the minimum of stock and request directly. With multiple ranks one C call protects the read, deduction and lost-sales update. The caller receives the purchase, initial availability and remaining supplier stock.",
+    "refs": [
+      "atomic",
+      "refill",
+      "investment"
+    ],
+    "params": [],
+    "baseline": "e156839c53e34480d7f6528ef903ff964215b5bf8c86195939f143ccd89bd1e7"
+  },
+  "refill": {
+    "group": "Markets",
+    "title": "Refill intermediate inventories",
+    "desc": "Each sector reuses one shared vector of residual orders across all firms.",
+    "detail": "Owners publish requirements. Country coordinators write supplier addresses, then owners execute purchases for their own buyers. Further rounds see updated residuals. After the last barrier, enabled imports fill remaining gaps. A successful final supplier can become next month\u2019s incumbent.",
+    "refs": [
+      "inventory",
+      "matching",
+      "purchase",
+      "investment"
+    ],
+    "params": [
+      "restocking",
+      "maxRefillRepeatInt",
+      "localPreferenceInt",
+      "import"
+    ],
+    "baseline": "c1297143264960bd4a87eb937f54a20bc6bb4f2183c6c0dddf66d64a101e73c6"
+  },
+  "investment": {
+    "group": "Markets",
+    "title": "Purchase replacement capital",
+    "desc": "The investment market runs sector by sector. Construction receives a second group of buyers from imputed rents.",
+    "detail": "Orders and stocks use euros. Owners accumulate deliveries in thousands for the capital account. Ordinary rounds precede the dedicated construction pass. After synchronization the model can account for outstanding orders as imports when enabled.",
+    "refs": [
+      "orders",
+      "matching",
+      "special",
+      "capital"
+    ],
+    "params": [
+      "maxSupplierMatchingRepeatI",
+      "localPreferenceI",
+      "localPreferenceI_ImputedRents",
+      "import"
+    ],
+    "baseline": "d0a45ea255f8d1c3d4fec9d88838166e0c1f707e406a75a6d2b02a5722634903"
+  },
+  "special": {
+    "group": "Markets",
+    "title": "Complete construction orders for imputed rents",
+    "desc": "Ordinary investment rounds can leave the virtual buyers of sector 44 with large unfilled orders.",
+    "detail": "Owners save outstanding amounts. Shared rank 0 works through construction supply until the aggregate orders are filled or EU supply runs out. After the second barrier, owners can recover deliveries from the change in residuals.",
+    "refs": [
+      "investment",
+      "capital"
+    ],
+    "params": [
+      "localPreferenceI_ImputedRents"
+    ],
+    "baseline": "8e346955db28e52a7a3743dbbb2a95822be9376e5f77605f1ba53cf3f564a6b4"
+  },
+  "exports": {
+    "group": "Markets",
+    "title": "Separate potential exports from sales",
+    "desc": "Only after all purchases finish can owners identify unsold Int and I output.",
+    "detail": "The owner moves positive residual stock to a separate potential-export balance, clears outputWarehouse and records sector and country amounts. These balances measure available supply. They do not establish that an external buyer purchased it.",
+    "refs": [
+      "markets",
+      "countries"
+    ],
+    "params": [],
+    "baseline": "bd7ed2180012fda3f8ef0ed6aeae17bf1fe4937e07448acb472d13e0a7cf50dc"
+  },
+  "capital": {
+    "group": "Production",
+    "title": "Update the capital stock",
+    "desc": "How much productive capital survives into the next month?",
+    "detail": "Deduct monthly depreciation and add investment actually acquired. Sectors 44 and 45 use the long-life rate. For imputed rents, undo the simulation scaling before crediting purchases. The floor is zero. Despite the method name this block has no labor update.",
+    "refs": [
+      "orders",
+      "supply",
+      "demand"
+    ],
+    "params": [
+      "investmentQuantityAdjustmentList"
+    ],
+    "baseline": "b5f1c0565312a1ef2cf6d9b313bf3ba78d5636f2b333e0d58bd4ffec49ec03ba"
+  },
+  "countries": {
+    "group": "Results",
+    "title": "Build the EU27 total on each rank",
+    "desc": "Country positions 0 through 26 feed position 27.",
+    "detail": "The loop accumulates value added, including C, I and Int separately, and trade flows. At this point each rank has contributed only its own firms. A second aggregation is needed before reporting.",
+    "refs": [
+      "reduce",
+      "report"
+    ],
+    "params": [],
+    "baseline": "eb7eeb58ea4da731f0518c9664c75d1de4c20610f32c9df49da3baf172184d61"
+  },
+  "reduce": {
+    "group": "Results",
+    "title": "Combine the ranks on rank 0",
+    "desc": "A single packed monthly reduction brings together the national and EU totals.",
+    "detail": "The first month also reduces the firm count. The monthly path packs arrays into a contiguous buffer, sums them with MPI.Reduce and unpacks on rank 0. Packing order and unpacking offsets must agree.",
+    "refs": [
+      "countries",
+      "csv",
+      "timing"
+    ],
+    "params": [],
+    "baseline": "3b2bc95607ed438c05ef85040bfcb24e7d662bc404379a6ba9d5fd684f6f635a"
+  },
+  "report": {
+    "group": "Results",
+    "title": "Read the monthly results",
+    "desc": "Only rank 0 produces the consolidated report.",
+    "detail": "showResults prints scenario information and calls the reporting routines. The first month opens country text files for writing. Later months append. Check scale factors before comparing screen output with the history file.",
+    "refs": [
+      "csv",
+      "output",
+      "gdp"
+    ],
+    "params": [
+      "selected_countries"
+    ],
+    "baseline": "a4cb640ccb699c34ab76adff70132c244d1fc5d4f2b2a4a88911849e1baa7938"
+  },
+  "csv": {
+    "group": "Results",
+    "title": "Trace one month in the CSV",
+    "desc": "The run timestamp and rank count identify the history file. EU27 appears first, followed by selected countries without duplication.",
+    "detail": "The model divides values by one million without applying propFactor. It records totals, trade flows and value added by production type. It serializes the full ordered adjustment list, including future rules. A row\u2019s month determines which rules have taken effect.",
+    "refs": [
+      "reduce",
+      "demand",
+      "report"
+    ],
+    "params": [
+      "selected_countries",
+      "investmentQuantityAdjustmentList"
+    ],
+    "baseline": "e591199eb85dc6e33a5ff2487c7841bb27cf0d700f510d761f80133f9fbb3c04"
+  },
+  "output": {
+    "group": "Results",
+    "title": "Format a country report",
+    "desc": "generateOutput turns a country\u2019s aggregate quantities into a readable summary.",
+    "detail": "The caller provides the output stream and scaling information. Inspect the conversion in each printed expression before comparing values with raw simulation totals.",
+    "refs": [
+      "report",
+      "csv"
+    ],
+    "params": [],
+    "baseline": "43e44ff42b07adbe500be0738a0194cc022d87f2b32ed90d73b8c61fd2d94ec5"
+  },
+  "gdp": {
+    "group": "Results",
+    "title": "Interpret the short GDP line",
+    "desc": "The printed quantity is scaled value added at basic prices.",
+    "detail": "The function divides countActualAddedValue by one million, multiplies by propFactor and converts to an integer. It does not add taxes on products net of subsidies.",
+    "refs": [
+      "report",
+      "csv"
+    ],
+    "params": [],
+    "baseline": "071b8cc0a0e0486c1dd445bff5114643f50907a1c4feb6cfb674147ad0ab3deb"
+  },
+  "diagnostic": {
+    "group": "Diagnostics",
+    "title": "Compare input orders and available supply",
+    "desc": "A diagnostic reconstructs refill quantities from targets, coefficients and existing inventories.",
+    "detail": "The final comparison subtracts refill demand from available output, by sector, in millions. It iterates over the rank\u2019s context. These local differences should not be read as consolidated EU totals.",
+    "refs": [
+      "refill",
+      "supply"
+    ],
+    "params": [
+      "stop_technical_print"
+    ],
+    "baseline": "41bb2e689143a9d42cb696911a9aeba6f8b8a7e6310a7aa8989bb3d97e3b33a1"
+  },
+  "statistics": {
+    "group": "Diagnostics",
+    "title": "Check the error measures",
+    "desc": "This standalone routine compares estimates with observations. It is not scheduled in the monthly loop.",
+    "detail": "MAE and RMSE are in the original units. MAPE uses a small denominator for zero observations. The variable r2 uses one minus the square root of the residual-to-total sum-of-squares ratio, unlike conventional R\u00b2. Constant observations return zero for this field.",
+    "refs": [
+      "report"
+    ],
+    "params": [],
+    "baseline": "f909801e3ec6120c73d05558303f8d6cbab8bd21c2ca95a96d0389388d6bba77"
+  },
+  "timing": {
+    "group": "Diagnostics",
+    "title": "Measure the monthly phases",
+    "desc": "Timed wrappers collect wall time and CPU time around the same economic methods.",
+    "detail": "The rank aggregation wrapper also reports packing, reduction and unpacking separately. Detailed timing and verbose printing are controlled independently.",
+    "refs": [
+      "clock",
+      "locks",
+      "reduce"
+    ],
+    "params": [
+      "stop_detailed_timing",
+      "stop_super_technical_print"
+    ],
+    "baseline": "02cd79f85a13f314713b20453cbb39e7d3db1f1778ca47427272b0fc267370b4"
+  },
+  "locks": {
+    "group": "Diagnostics",
+    "title": "Measure contention at suppliers",
+    "desc": "The timed supplier phase brackets trading with lock statistics.",
+    "detail": "The reset and print routines access counters maintained by the C helper. Compare contention across ranks alongside time spent in the supplier phase.",
+    "refs": [
+      "atomic",
+      "timing"
+    ],
+    "params": [
+      "stop_super_technical_print"
+    ],
+    "baseline": "052640b10ab910e44b8e2adcfa7e6ec03dc19cffc39814032598f5335aac479c"
+  },
+  "close": {
+    "group": "Memory",
+    "title": "Start the run and release shared memory",
+    "desc": "run creates the model and calls start. The scheduler calls finish before control returns to run.",
+    "detail": "The final barrier precedes window deallocation. The optional history window is freed only if present. The shared communicator is released last. The returned model still has local data, but views backed by freed MPI windows are no longer safe to read.",
+    "refs": [
+      "clock",
+      "windows",
+      "history"
+    ],
+    "params": [],
+    "baseline": "8b72f8ecba6e4cb3a71a4df02fffe967db5789df7a2fb565f9acfa396412b1b4"
+  }
+}

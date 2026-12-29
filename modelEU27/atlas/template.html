@@ -1,0 +1,96 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>modelEU27 · An interactive guide to the code</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#173c41;background:#f6f5ef;font:16px/1.5 system-ui,sans-serif}main,header>div{max-width:1280px;margin:auto;padding:0 4%}header{background:#103b40;color:#fff;padding:27px 0 0}aside,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}aside{font-size:13px;color:#c1dfd8}b,small{font:600 12px/1.6 ui-monospace,monospace;letter-spacing:.07em;text-transform:uppercase}b{color:#ffd596}h1,h2,h3{font:normal 48px/1.1 Georgia,serif;margin:26px 0 10px}h1 span{color:#ffcf88}h2{font-size:33px}h3{font-size:24px;margin:12px 0}p{margin:10px 0 18px}button,input,select{font:inherit;color:inherit;background:white;border:1px solid #ccd7d3;padding:10px 15px;border-radius:7px;cursor:pointer}button:hover,select:hover{border-color:#227267;background:#e1f1eb}nav{display:flex;gap:22px;overflow:auto;margin-top:27px}nav button{white-space:nowrap;background:none;color:#c3dad5;border:0;border-bottom:4px solid transparent;border-radius:0;padding:12px 0}nav button.on,nav button:hover{background:none;color:white;border-color:#ffc879}.filter{display:flex;gap:10px;margin:25px 0 14px;flex-wrap:wrap}input{flex:1;min-width:190px;cursor:text}#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(325px,100%),1fr));gap:16px;margin:16px 0 50px}.card{padding:21px;text-align:left;background:#fffefa;display:flex;flex-direction:column;border-top:3px solid var(--tone);min-height:220px;overflow-wrap:anywhere}.card small{color:var(--tone)}.card p{font-size:15px;color:#40585b}.foot{margin-top:auto;font-size:12px;font-family:monospace;color:#52686a;width:100%}.wide{grid-column:1/-1}.item{display:block;width:100%;margin-bottom:7px;text-align:left;overflow-wrap:anywhere}dialog{border:none;border-radius:14px;width:min(940px,96vw);max-height:92dvh;background:#fffefa;color:inherit;padding:0}dialog::backdrop{background:#09282dd9}dialog .row{position:sticky;top:0;background:#fffefa;z-index:2;padding:12px 4%;border-bottom:1px solid #ddd}article{padding:0 4% 28px}article button{font-size:14px;margin:3px 4px 3px 0;padding:6px 10px}article p:first-of-type{font:21px/1.4 Georgia}code{font:13px/1.7 ui-monospace,monospace;overflow-wrap:anywhere}summary{cursor:pointer;margin:20px 0 8px;font-weight:bold}pre{overflow:auto;background:#102e36;color:#e5efee;padding:14px 0;border-radius:8px;max-height:54vh;font:13px/1.65 ui-monospace,monospace;tab-size:4}pre span{display:block;width:max-content;min-width:100%;padding-right:14px}i{display:inline-block;width:64px;color:#9ebeb8;text-align:right;padding-right:14px;font-style:normal;user-select:none}.hit{background:#734c23}.note{background:#e2eee8;padding:15px;border-radius:8px;margin:15px 0;overflow-wrap:anywhere}em{color:#993b17}#count{font-size:14px;color:#52686a}footer{margin:40px 0;color:#52686a;font-size:13px}body:has(dialog[open]){overflow:hidden}@media(max-width:600px){h1{font-size:36px}nav{gap:16px;font-size:14px}h2{font-size:26px}}
+nav{flex-wrap:wrap;gap:4px 21px}nav button{font-size:15px}
+.card{background:var(--wash);border:1px solid var(--tone);border-top-width:5px;border-radius:10px;transition:box-shadow .16s}.card:hover{background:white;box-shadow:0 6px 18px #103b401c}.card small{letter-spacing:.04em}
+.card h3{margin:12px 0 6px}.card p{margin:5px 0 20px}.card .foot{font-size:13px;color:var(--tone);display:block;text-align:left}.fn{display:block;font:600 13px/1.6 ui-monospace,monospace;overflow-wrap:anywhere}
+.section{display:flex;align-items:center;gap:12px;font-size:28px;margin:18px 0 0;color:var(--tone)}.section:after{content:'';flex:1;border-top:1px solid currentColor;opacity:.3}
+.math{margin:18px 0;background:#f3f6f5;padding:16px;border-left:4px solid var(--tone);border-radius:5px}.eq{font:20px/1.7 'STIX Two Math','Cambria Math','Times New Roman',serif;overflow-wrap:anywhere;padding:6px 0}.eq sub{font-size:72%;vertical-align:-.28em}.math .explain{font-size:15px;line-height:1.55;margin:6px 0 10px}.warn{background:#ffefd6;color:#78340b;padding:12px}.symbol{display:grid;grid-template-columns:85px 1fr;border-top:1px solid #c9d6d3;padding:10px 0;gap:6px;font-size:15px;overflow-wrap:anywhere}.symbol strong{font:22px Georgia;color:#0c5859}.symbol button{padding:3px 6px;margin:6px 4px 0 0;font-size:12px}.math details summary{margin:12px 0 0}.pager{display:flex;justify-content:space-between;margin:16px 0}.pager button{max-width:48%}
+@media(max-width:600px){nav{gap:0 14px}nav button{font-size:13px;padding:7px 0}.eq{font-size:18px}.symbol{grid-template-columns:58px 1fr}.math{padding:10px}.section{font-size:23px}}
+</style>
+<header><div><aside><b>modelEU27 &nbsp; / &nbsp; Code atlas · 03</b><span>Eleonora Priori &amp; Pietro Terna · Model authors</span></aside>
+<h1>Inside <span>modelEU27</span></h1>From economic assumptions to Python and MPI
+<nav id="tabs"></nav></div></header>
+<main><div class="filter"><input type="search" id="q" placeholder="Search functions, concepts or code…" aria-label="Search"><select id="group" aria-label="Topic"><option value="">All topics</option></select><button id="reset">Reset</button></div><div id="count" aria-live="polite"></div><div id="list"></div><footer id="footer"></footer></main>
+<dialog id="modal"><div class="row"><button id="prev">← Back</button><small id="label"></small><button id="closeBtn">Close ×</button></div><article id="body"></article></dialog>
+<script>
+const {symbols:SY,cards:C,config:Y,events:E,name:filename}=/*PAYLOAD*/;
+const $=s=>document.getElementById(s),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),keys=Object.keys(C),views=['Browse','Follow a month','MPI & memory','YAML parameters','Follow the code','Legend'],colors=['#1b716c','#8d5021','#40568b','#8a3853','#3d6550','#775125','#5f5086'];
+let mode=0,visible=[],trail=[],groups=[...new Set(keys.map(k=>C[k].group))],modal=$('modal');
+$('group').innerHTML+=groups.map(g=>'<option>'+g+'</option>').join('');
+$('footer').textContent=filename+' · Cells and lines start at 1 in the annotated notebook. Static reading of the source. No simulation results are generated here.';
+const link=k=>'<button data-k="'+k+'">'+esc(C[k].title)+' ↗</button>';
+const ordered=[...keys].sort((a,b)=>C[a].cell-C[b].cell||C[a].start-C[b].start);
+const washes=['#dcf2eb','#ffead3','#e2e8fc','#fbe1ed','#e6f1d8','#fff0c7','#ede4fc'];
+function signature(d){return d.defs.map(n=>'<span class="fn">def '+esc(n)+'(...)</span>').join('')}
+function heading(txt,i){return '<h2 class="wide section" style="--tone:'+colors[i]+'">'+esc(txt)+'</h2>'}
+function card(k,tag=''){
+ let d=C[k],i=groups.indexOf(d.group);
+ return '<button class="card" style="--tone:'+colors[i]+';--wash:'+washes[i]+'" data-k="'+k+'"><small>'+esc(d.group+' · '+(tag||'Cell '+d.cell+' / '+d.start+'–'+d.end))+'</small><h3>'+esc(d.title)+'</h3>'+(d.review?'<em>Explanation to be reviewed</em>':'')+'<p>'+esc(d.desc)+'</p><div class="foot">'+(signature(d)||'Source block · '+d.cell+':'+d.start)+'<span aria-hidden="true"> ↗</span></div></button>'
+}
+function codeHeading(k){
+ const d=C[k],b=ordered.filter(a=>C[a].cell===d.cell), idx=b.indexOf(k);
+ const headings={allocation:'Population table',setup:'MPI and configuration',address:'Firms and proxies',statistics:'Statistics',output:'Country report',gdp:'GDP output',draws:'Supplier matching',diagnostic:'Inventory diagnostics',workers:'Employment and atomic operations',clock:'Initialization and shared memory',timing:'Timing and market lists',supply:'Production and demand',locks:'Transactions and investment',markets:'Market coordination and trade',capital:'Capital and aggregation',csv:'Output and shutdown'};
+ const anchor=b.slice(0,idx+1).reverse().find(a=>headings[a]);
+ return 'Cell '+d.cell+' · '+(anchor?headings[anchor]:C[b[0]].title);
+}
+function sections(arr,view=0){
+ let out=[],last='';
+ if(!view)arr=groups.flatMap(g=>arr.filter(k=>C[k].group===g));
+ for(let k of arr){
+  let d=C[k],txt=view===4?codeHeading(k):view===1?(k==='subsets'?'Initialization':k==='supply'||k==='demand'?'Production and demand':['markets','refill','investment','exports'].includes(k)?'Purchases and trade':k==='capital'?'Capital update':'Aggregation and reporting'):d.group;
+  if(txt!==last){out.push(heading(txt,groups.indexOf(d.group)));last=txt}
+  out.push(card(k,view===1?phase.find(x=>x[0]===k)[1]:''))
+ }
+ return out
+}
+function pager(k){
+ let order=(mode===4?ordered:mode===1?phase.map(x=>x[0]):[]).filter(x=>visible.includes(x)),a=order.indexOf(k);
+ if(a<0)return '';
+ return '<div class="pager">'+(a?'<button data-k="'+order[a-1]+'">← Previous entry</button>':'<span></span>')+(a+1<order.length?'<button data-k="'+order[a+1]+'">Next entry →</button>':'')+'</div>'
+}
+function used(k,x){let s=C[k].math.filter(l=>!/^[:!]/.test(l)).join(' ').replaceAll('ᵢ',' i ').replaceAll('ⱼ',' j ').replaceAll('ȳ',' y ').replaceAll('ᵉⁿᵈ',' ').replaceAll('“I”',' ').replaceAll('“C”',' ').replaceAll('𝟙',' 𝟙 ').replaceAll('∑',' ∑ ').replaceAll('⌊',' ⌊ ').replaceAll('′',' ′ ').replaceAll('⁻',' ⁻ ');
+ return s.split(/[^\p{L}₀ₑₗᵤₐₒ²𝟙′⁻⌊∑]+/u).includes(x)||['′','⁻','⌊','∑','𝟙'].includes(x)&&s.includes(x)}
+const localSymbols=Object.fromEntries(keys.map(k=>[k,Object.keys(SY).filter(x=>used(k,x))]));
+function symbol(x,refs=false){let linked=refs?keys.filter(k=>localSymbols[k].includes(x)):[];
+ return '<div class="symbol wide"><strong>'+esc(x)+'</strong><div>'+esc(SY[x][1])+(linked.length?'<div>'+linked.map(link).join('')+'</div>':'')+'</div></div>'}
+function mathBlock(k){
+ let d=C[k],sy=localSymbols[k];
+ let rows=d.math.map(l=>l[0]===':'||l[0]==='!'?'<div class="explain '+(l[0]==='!'?'warn':'')+'">'+esc(l.slice(1))+'</div>':'<div class="eq">'+esc(l).replaceAll('Sᵢ','S<sub>i</sub>').replaceAll('Cᵢ','C<sub>i</sub>').replaceAll('Cⱼ','C<sub>j</sub>').replaceAll('Gᵢ','G<sub>i</sub>').replaceAll('ᵉⁿᵈ','<sup>end</sup>').replace(/\[([^\]]+)\]/g,'<sub>$1</sub>').replaceAll('^𝟙','<sup>𝟙</sup>')+'</div>').join('');
+ return '<section class="math" style="--tone:'+colors[groups.indexOf(d.group)]+'"><small>Equations &amp; notation</small>'+rows+(sy.length?'<details><summary>Symbols in this entry · '+sy.length+'</summary>'+sy.map(x=>symbol(x)).join('')+'</details>':'')+'</section>'
+}
+const terms=()=>($('q').value.toLowerCase().match(/"[^"]+"|\S+/g)||[]).map(t=>t.replaceAll('"',''));
+function matches(s){s=s.toLowerCase();return terms().every(w=>s.includes(w))}
+const phase=[['subsets','00 · Once at tick 0'],['supply','01 · 0.10'],['demand','02 · 0.20'],['markets','03 · 0.35'],['refill','03a · Intermediates'],['investment','03b · Investment'],['exports','03c · Residual stock'],['capital','04 · 0.355'],['countries','05 · 0.36'],['reduce','06 · 0.40'],['report','07 · 0.70'],['csv','07a · History']];
+const why={metadata:['Initialize shared arrays'],atomic:['Finish compiling the C helper'],publish:['Publish all firm attributes'],snapshot:['Wait for production','Publish the output snapshot'],refill:['Publish refill needs','Complete the last round','Publish refreshed stock','Finish assigning suppliers','Finish purchases before imports'],investment:['Publish orders','Complete the last round','Publish refreshed stock','Finish assigning suppliers','Finish purchases before imports'],special:['Save local residuals','Finish dedicated construction purchases'],exports:['Wait for purchases','Complete export accounting'],close:['Wait before freeing windows']};
+function render(){
+ $('tabs').innerHTML=[0,4,1,2,3,5].map(i=>'<button data-mode="'+i+'" class="'+(mode==i?'on':'')+'">'+views[i]+'</button>').join('');
+ $('group').hidden=mode>1&&mode!==4;
+ let ok=k=>{let d=C[k];return (!$('group').value||$('group').value===d.group)&&matches([k,d.title,d.group,d.desc,d.detail,...d.math,...d.params,...d.lines].join(' '))};
+ let out=[],msg=''; visible=keys.filter(ok);
+ if(mode===0){out=sections(keys.filter(ok));msg=keys.filter(ok).length+' of '+keys.length+' entries · Search includes source code. Use quotes for a phrase.'}
+ if(mode===1){out=sections(phase.filter(([k])=>ok(k)).map(x=>x[0]),1);msg='The scheduler repeats every 1.0 tick. Lettered steps run inside the preceding event.'}
+ if(mode===2){
+ let seen={};msg=E.filter(e=>e[3]==='Barrier').length+' barrier sites · Counts refer to lines of code. Loops can cross a barrier many times. Select a row to inspect the call.';
+ let rows=E.map(([k,c,j,op,line])=>{if(!k)return '';let d=C[k],label=op==='Barrier'?why[k]?.[(seen[k]=(seen[k]||0)+1)-1]:line.split('=')[0];if(!matches([k,d.title,op,line,label].join(' ')))return '';return '<button class="item" data-k="'+k+'" data-j="'+j+'"><small>'+op+' · '+c+':'+j+'</small> &nbsp; '+esc(label||line)+'<br><code>'+esc(d.title)+'</code></button>'}).filter(Boolean);
+ out=sections(keys.filter(k=>['Memory'].includes(C[k].group)||['purchase','locks','reduce'].includes(k)).filter(ok));
+ if(rows.length)out.push('<div class="wide"><h2>MPI calls in source order</h2>'+rows.join('')+'</div>')}
+ if(mode===3){msg='Values from the supplied YAML · Select a related entry to see where each setting matters.';for(let [p,v] of Object.entries(Y)){let rel=keys.filter(k=>C[k].params.includes(p));if(matches(p+' '+JSON.stringify(v)+' '+rel.map(k=>C[k].title).join(' ')))out.push('<div class="wide note"><strong>'+esc(p)+'</strong><p><code>'+esc(JSON.stringify(v))+'</code></p>'+rel.map(link).join(' ')+'</div>')}}
+ if(mode===4){let subset=ordered.filter(ok);msg=subset.length+' entries · Ordered by notebook cell and first source line. Nested excerpts follow their enclosing function.';out=sections(subset,4)}
+ if(mode===5){msg='Notation used throughout the guide. Search a symbol, a Python field or its meaning. Select an entry to read the equation.';let last='';for(let [x,[section,meaning]] of Object.entries(SY)){if(!matches([section,x,meaning].join(' ')))continue;if(last!==section){out.push(heading(section,0));last=section}out.push(symbol(x,true))}}
+ $('count').textContent=msg;$('list').innerHTML=out.join('')||'No matches. Try a shorter search or reset the filters.';
+}
+function scenario(k){
+ let rules=Y.investmentQuantityAdjustmentList,p=Y.supplier_substitution_probability,n=Y.howManyFirms;
+ if(['demand','capital','orders'].includes(k)&&JSON.stringify(rules)==='[[99,99,99,"All",2,0]]')return '<div class="note"><small>Reading this run</small><br>Month 1 uses the default multiplier of 1. From month 2 the only rule sets it to 0 for every country, sector, size and production type. Replacement orders disappear, while depreciation continues.</div>';
+ if(['history','probability'].includes(k)&&typeof p==='number')return '<div class="note"><small>Reading this run</small><br>From month 2, the probability of retaining a capable incumbent is '+Number((100*(1-p)).toFixed(5))+'% at the priority decision. With '+Number(n).toLocaleString('en-US')+' firms, history requires '+Number((512*n/1e6).toFixed(2))+' MB before any adjustment to the firm count.</div>';
+ return ''
+}
+function openCard(k,j=0,push=true){if(push)trail.push([k,j]);let d=C[k];$('label').textContent=d.group+' · Cell '+d.cell+' · '+d.start;$('prev').disabled=trail.length<2;
+ $('body').innerHTML='<h2>'+esc(d.title)+'</h2>'+signature(d)+(d.review?'<em>Explanation to be reviewed · source changed</em>':'')+'<p>'+esc(d.desc)+'</p><p>'+esc(d.detail)+'</p>'+scenario(k)+mathBlock(k)+(d.params.length?'<div class="note"><small>Scenario settings</small><br>'+d.params.map(p=>'<code>'+esc(p)+' = '+esc(JSON.stringify(Y[p])??'omitted')+'</code>').join('<br>')+'</div>':'')+'<details '+(j?'open':'')+'><summary>Python source · cell '+d.cell+' · lines '+d.start+'–'+d.end+'</summary><pre>'+d.lines.map((l,i)=>'<span class="'+(j===d.nums[i]?'hit':'')+'"><i>'+d.nums[i]+'</i>'+esc(l)+'</span>').join('')+'</pre></details><small>Related entries</small><div>'+d.refs.map(link).join('')+'</div>'+pager(k);
+ if(!modal.open)modal.showModal();modal.scrollTop=0;if(j)document.querySelector('.hit')?.scrollIntoView({block:'center'});
+}
+document.addEventListener('click',e=>{let t=e.target.closest('button');if(!t)return;if(t.dataset.k)openCard(t.dataset.k,+t.dataset.j||0);if(t.dataset.mode!==undefined){mode=+t.dataset.mode;reset()}});
+function reset(){$('q').value=$('group').value='';render()}
+$('q').oninput=$('group').onchange=render;$('reset').onclick=reset;$('closeBtn').onclick=()=>modal.close();modal.onclose=()=>trail=[];$('prev').onclick=()=>{trail.pop();openCard(...trail.at(-1),false)};render()
+</script></html>
