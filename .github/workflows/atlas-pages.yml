@@ -23,14 +23,14 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
       - uses: actions/configure-pages@v5
-      - name: Prepare the standalone Atlas
+      - name: Fetch the standalone Atlas at this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$RUNNER_TEMP/atlas-site"
-          cp modelEU27/docs/index.html "$RUNNER_TEMP/atlas-site/index.html"
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/modelEU27/docs/index.html?ref=$GITHUB_SHA" > "$RUNNER_TEMP/atlas-site/index.html"
+          grep -qi '<!doctype html' "$RUNNER_TEMP/atlas-site/index.html"
       - uses: actions/upload-pages-artifact@v4
         with:
           path: ${{ runner.temp }}/atlas-site
