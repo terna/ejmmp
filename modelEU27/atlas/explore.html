@@ -1,0 +1,200 @@
+<style>
+#explore,.exploring main{display:none}.exploring #explore{display:block;max-width:1450px;margin:auto;padding:20px 3%}
+.exploring header{padding-top:12px}.exploring header h1,.exploring header aside{display:none}.exploring nav{margin-top:5px}
+#explore button,#explore select,#explore input,#explore textarea{font:500 14px system-ui;padding:8px 11px;margin:0;color:#19494b}
+#explore button.active{color:white;background:#155956;border-color:#155956}
+#explore h2{font-size:clamp(24px,2.4vw,36px);margin:14px 0}
+#explore h3{font-size:26px;margin:10px 0}
+#explore small,#explore label{font:600 12px system-ui;letter-spacing:.03em}
+#explore .bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#explore .space{flex:1}
+#layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,29%);gap:15px;align-items:start}
+#canvasBox,#inspector{background:#fffefa;border:1px solid #cddbd6;border-radius:12px;overflow:hidden}
+#viewport{overflow:auto;background:radial-gradient(#d5deda 0.8px,transparent 1px) 0 0/19px 19px}
+#drawing{display:block;min-width:655px}
+#drawing g[tabindex]{cursor:pointer;touch-action:none;user-select:none}
+#drawing g[tabindex]:hover rect,#drawing g:focus rect,#drawing g:hover ellipse{stroke-width:3}
+#inspector{padding:18px;overflow-wrap:anywhere;max-height:76vh;overflow:auto;line-height:1.45;font-size:15px}
+#inspector p{margin:6px 0 15px;white-space:pre-line}
+#inspector label{display:block;margin:9px 0 4px}
+#inspector :is(input,textarea,select){width:100%;border:1px solid #bdd0ca;border-radius:5px;background:white}
+#inspector textarea{resize:vertical;min-height:110px}
+#inspector .bar label{flex:1;min-width:82px}
+#inspector code{display:block;white-space:normal;margin-bottom:8px;font-size:13px}
+#explore .strip{padding:10px 14px;background:#f0f4ef;border-bottom:1px solid #d5dfda}
+#explore .hint{font-size:13px;color:#496769;padding:11px 14px;border-top:1px solid #d5dfda}
+#explore .badge{border-left:4px solid var(--ink);padding-left:7px;color:var(--ink);margin-right:8px}
+#explore .danger{color:#a03939}#explore hr{border:0;border-top:1px solid #dae3df;margin:16px 0}
+#editbar{padding:10px 0}#explore [hidden]{display:none}
+@media(max-width:980px){#layout{grid-template-columns:1fr}#inspector{max-height:none}#drawing{min-width:600px}}
+
+.exploring header aside{display:flex}.exploring header{font-size:0}.exploring header aside b{font-size:13px}
+#viewport{background:#fffefa;max-height:73vh}
+#drawing g[tabindex]:hover path,#drawing g[tabindex]:focus path{stroke-width:3}
+#drawing text,#ribbonM text{font-family:Arial,sans-serif}
+#inspector b{color:#295d5a;font-size:12px}
+#explore #maptabs button{border:0;border-radius:20px;padding:9px 16px}
+#explore #maptabs button:not(.active){background:transparent}
+#explore #maptabs button:hover{box-shadow:inset 0 0 0 1px #abc3bc}
+#explore #maptabs{border-bottom:1px solid #d5dfda;padding-bottom:12px}
+#tapes{padding:14px 18px;font-size:14px;border-bottom:1px solid #d5dfda}
+#tapes input{accent-color:#196552;width:160px;vertical-align:middle}
+#ribbonM{width:100%;display:block}
+#pairsM{color:#8f461d;font:600 14px system-ui}
+</style>
+<section id="explore">
+<div class="bar" id="maptabs"></div>
+<div class="bar"><h2 id="question"></h2><span class="space"></span><button id="editSwitch">Edit mode</button></div>
+<div id="editbar" hidden><div class="bar"><button id="newNode">+ Node</button><button id="undoMap">Undo</button><button id="exportMap" class="active">Export YAML</button><button id="importMap">Import YAML</button><input type="file" id="fileMap" accept=".yaml,.yml" hidden><small id="statusMap"></small></div></div>
+<div id="layout"><div id="canvasBox">
+<div class="bar strip"><select id="layer" aria-label="View"></select><span id="legendMap"></span><span class="space"></span><button id="minus" aria-label="Zoom out">−</button><button id="fit">Fit</button><button id="plus" aria-label="Zoom in">+</button></div>
+<div id="tapes" hidden><div class="bar"><strong>Two weighted tapes · example</strong><span class="space"></span><label>Common offset <input id="offsetM" type="range" min="0" max="99" value="50"></label></div><svg id="ribbonM" viewBox="0 0 860 146" xmlns="http://www.w3.org/2000/svg"></svg><div id="pairsM"></div>Move the buyer points together. The supplier interval below each point gives the first match. A point on a boundary goes to the right. Illustrative weights, before any redraw.</div><div id="viewport"><svg id="drawing" xmlns="http://www.w3.org/2000/svg"></svg></div>
+<div class="hint" id="hint"></div></div>
+<div id="inspector"></div></div>
+</section>
+<script>
+(()=>{
+const initial=/*MAPS*/, layers=['Economic','Algorithmic','Computational','Parameter','Validation','Open issue'],inks=['#17634e','#255e9a','#724597','#9b510d','#826900','#a53737'],fills=['#e1f3e8','#e5effc','#f0e9fa','#ffead6','#fff5ba','#ffe1de'];
+let data=structuredClone(initial),page=data[0].map,chosen='',edit=false,zoom=1,dirty=false,undo=[],drag=null;
+const maps=()=>data.filter(a=>a.map), nodes=()=>data.filter(a=>a.page===page),edges=()=>data.filter(a=>a.src&&node(a.src)),node=id=>nodes().find(a=>a.id===id),svg=$('drawing'),side=$('inspector'),view=()=>$('layer').value;
+const options=(a,v)=>a.map(k=>'<option '+(k===v?'selected':'')+'>'+esc(k)+'</option>').join('');
+$('layer').innerHTML=options(['Integrated',...layers.slice(0,3)],'Integrated');
+function checkpoint(){undo.push(JSON.stringify([data,page,chosen]));if(undo.length>30)undo.shift();dirty=true}
+const lastNode=new Map();function go(m,id=''){lastNode.set(page,chosen);page=m;id=id||lastNode.get(m)||'';chosen=id;zoom=1;$('layer').value='Integrated';$('viewport').scrollTo(0,0);drawMap()}
+function chain(id){let row=new Set([id]);for(let i=0;i<nodes().length;i++)for(let e of edges())if(e.kind==='implements'&&(row.has(e.src)||row.has(e.dst))){row.add(e.src);row.add(e.dst)}return nodes().filter(n=>row.has(n.id))}
+const icons={
+ repeat:'M-16-3a16 16 0 0 1 31-4m-1-9 2 11-11-2 M16 3a16 16 0 0 1-31 4m1 9-2-11 11 2',
+ factory:'M-24 15V-5l14-8v10L4-12v9l11-6 1-13h6l2 37z M-17 3h6v5h-6z M-4 3h6v5h-6z M9 15V3h8v12',
+ warehouse:'M-26-3L0-19 26-3 M-22-5v21h44V-5 M-15 16V-3h30v19 M-10 15V7h9v8 M1 15V7h9v8 M-5 7v-8h9v8',
+ people:'M-7-10a7 7 0 1 0 14 0a7 7 0 1 0-14 0 M-12 15v-4a12 12 0 0 1 24 0v4z M14-12a6 6 0 0 1 0 12 M-14-12a6 6 0 0 0 0 12 M16 4q9 0 9 10h-9 M-16 4q-9 0-9 10h9',
+ capital:'M-23 16V-5h11v21z M-6 16V-10H5v26z M11 16V-17h11v33z M-22-12L0-21m-7-2 7 2-3 6',
+ bag:'M-16-7h32l3 23h-38z M-7-3v-8a7 7 0 0 1 14 0v8',
+ cubes:'M-21 16V0h19v16z M2 16V0h19v16z M-10-2v-16h20v16z M0-18v6 M-12 0v6 M11 0v6',
+ gear:'M-16 0a16 16 0 1 0 32 0a16 16 0 1 0-32 0 M-7 0a7 7 0 1 0 14 0a7 7 0 1 0-14 0 M0-21v5M0 16v5M-21 0h5M16 0h5M-15-15l4 4M15 15l-4-4M-15 15l4-4M15-15l-4 4',
+ network:'M-8-19H8v10H-8z M0-9V0M-20 6V0h40v6 M-26 6h12v10h-12z M-6 6H6v10H-6z M14 6h12v10H14z M0 0v6',
+ snapshot:'M-18-15h31v23h-31z M-12 14h31V-9 M-12-8H6 M-12-2H0',
+ ribbons:'M-26-14h52v10h-52z M-26 4h52v10h-52z M-11-14v10M11-14v10 M-5 4v10 M17 4v10 M2-10v20m-4-3 4 0',
+ lock:'M-16-3h32v20h-32z M-10-3v-7a10 10 0 0 1 20 0v7 M0 5v5',
+ chart:'M-22-18v33h45 M-16 6l12-12 9 5 15-15 M11-16h9v9',
+ circle:'M-12 0a12 12 0 1 0 24 0a12 12 0 1 0-24 0 M-5 0h10'
+};
+function drawGraph(){
+ const list=nodes(),wide=['economy','compute'].includes(page),W=Math.max(wide?960:820,...list.map(n=>n.x+n.width/2+15)),H=Math.max(wide?570:540,...list.map(n=>n.y+n.height/2+22));
+ svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.style.width=zoom*100+'%';svg.style.minWidth=Math.round(W*.79*zoom)+'px';
+ let html='<defs>'+['#6b8787','#b26224'].map((c,i)=>'<marker id="ar'+i+'" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6Z" fill="'+c+'"/></marker>').join('')+'</defs>';
+ function end(a,b,pad){let x=b[0]-a.x,y=b[1]-a.y,r=Math.max(1,Math.hypot(x,y)),t=1/Math.max(.001,Math.abs(2*x/a.width),Math.abs(2*y/a.height))+pad/r;return [a.x+x*t,a.y+y*t]}
+ for(let e of edges()){
+ let a=node(e.src),b=node(e.dst);
+ if(e.kind==='order'){
+ const right=a.x-a.width/2+12,left=b.x+b.width/2-12;
+ html+='<path d="M'+right+' '+(a.y-19)+' L'+left+' '+(b.y-19)+'" stroke="#6b8787" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ar0)"/><text x="'+((right+left)/2)+'" y="'+((a.y+b.y)/2-27)+'" text-anchor="middle" fill="#355d60" font-size="12">orders</text>';continue}
+ let via=e.via||[],points=[end(a,via[0]||[b.x,b.y],2),...via,end(b,via.at(-1)||[a.x,a.y],4)],back=e.kind==='feedback';
+ html+='<polyline points="'+points.map(pt=>pt.join(',')).join(' ')+'" fill="none" stroke="'+(back?'#b26224':'#6b8787')+'" stroke-linejoin="round" stroke-width="1.65" '+(['implements','concept'].includes(e.kind)?'stroke-dasharray="5 5"':'')+' marker-end="url(#ar'+Number(back)+')"><title>'+esc(e.kind)+'</title></polyline>'}
+ if(page==='economy'||page==='compute'){
+ const caption=(x,y,s)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" fill="#99511d" font-size="14" font-style="italic" stroke="#fffefa" stroke-width="9" paint-order="stroke">'+s+'</text>';
+ for(const e of edges().filter(e=>e.kind==='feedback'&&e.via?.length)){
+ if(e.src==='intuse')html+=caption(462,360,'Inputs for the next production cycle');
+ if(e.src==='invuse')html+=caption(468,542,'Replacement or growth of productive capital');
+ if(e.src==='update')html+=caption(512,550,'Next month · updated firm state')
+ }
+ }
+ for(let n of list){
+ const ink=n.color||inks[layers.indexOf(n.layer)],w=n.width,h=n.height,active=chosen===n.id,light=n.shape==='light',dim=view()&&view()!=='Integrated'&&view()!==n.layer;
+ let lines=[''],limit=Math.floor((w-10)/9);
+ for(let word of n.title.split(/\s+/)){while(word.length>limit){if(lines.at(-1))lines.push('');lines[lines.length-1]=word.slice(0,limit);word=word.slice(limit);lines.push('')}if((lines.at(-1)+' '+word).length>limit)lines.push(word);else lines[lines.length-1]=(lines.at(-1)+' '+word).trim()}
+ let size=Math.min(17,(h-13)/(lines.length+1.6));
+ html+='<g tabindex="0" role="button" aria-label="'+esc(n.title)+'" data-node="'+esc(n.id)+'" transform="translate('+n.x+' '+n.y+')" text-anchor="middle" opacity="'+(dim?.27:1)+'"><title>'+esc(n.title)+'</title>';
+ let shape=n.shape==='ellipse'?'<ellipse rx="'+w/2+'" ry="'+h/2+'"':'<rect x="'+(-w/2)+'" y="'+(-h/2)+'" width="'+w+'" height="'+h+'" rx="'+(n.shape==='round'?12:1)+'"';
+ html+=shape+' fill="'+(light?'transparent':'#fffefa')+'" stroke="'+(light?'none':ink)+'" stroke-width="1"/>';
+ let y=-h/2+22;
+ html+='<g transform="translate(0 '+y+') scale('+Math.min(.94,h/103)+')">'+(active?'<ellipse rx="39" ry="27" fill="'+ink+'" fill-opacity=".12"/>':'')+'<path d="'+(icons[n.icon]||icons.circle)+'" stroke="'+ink+'" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></g>';
+ lines.forEach((s,j)=>html+='<text fill="'+(active?ink:'#153b40')+'" font-size="'+size+'" font-weight="'+(active?700:550)+'" y="'+(y+36+j*size*1.04)+'">'+esc(s)+'</text>');
+ if(n.sub)html+='<text y="'+(y+37+lines.length*size*1.04)+'" font-size="14" fill="#506968">'+esc(n.sub)+'</text>';
+ html+='</g>'
+ }
+ svg.innerHTML=html
+}
+function tape(){
+ let f=+$('offsetM').value/100,svgText='',buyers=[0,20,50,90,100],suppliers=[0,35,60,100],x=v=>135+v*7;
+ for(let [row,arr] of [buyers,suppliers].entries()){
+ let y=24+row*78;
+ svgText+='<text x="12" y="'+(y+21)+'" fill="#18454b">'+(row?'Suppliers':'Buyers')+'</text>';
+ arr.slice(1).forEach((v,i)=>{let l=arr[i],w=x(v)-x(l);svgText+='<rect x="'+x(l)+'" y="'+y+'" width="'+w+'" height="32" fill="'+(row?['#ded5ec','#eee8fa']:['#c5e7db','#e4f4ed'])[i%2]+'" stroke="#fffefa" stroke-width="2"/><text x="'+(x(l)+w/2)+'" y="'+(y+21)+'" text-anchor="middle" fill="#173c41">'+(row?'S':'B')+(i+1)+' · '+(v-l)+'</text>'})
+ }
+ let pairs=[];
+ buyers.slice(1).forEach((v,i)=>{let p=buyers[i]+(v-buyers[i])*f,t=x(p);pairs.push('B'+(i+1)+' → S'+suppliers.findIndex(s=>s>p));svgText+='<path d="M'+t+' 56v43m-4-6 4 6 4-6" fill="none" stroke="#ad5118" stroke-width="2"/><circle cx="'+t+'" cy="56" r="3" fill="#ad5118"/>'});
+ $('ribbonM').innerHTML=svgText;$('pairsM').textContent='u = '+f.toFixed(2)+'    ·    '+pairs.join('    /    ')
+}
+function inspect(){
+ let n=node(chosen);if(!n){side.innerHTML='Select a node or create one in Edit mode.';return}
+ let d=C[n.card],row=chain(n.id),params=[...new Set(row.flatMap(a=>C[a.card].params))],jump=row.find(a=>a.jump),badge=a=>'<small class="badge" style="--ink:'+inks[layers.indexOf(a.layer)]+'">'+esc(a.layer.toUpperCase())+'</small>';
+ if(!edit){
+ side.innerHTML=badge(n)+'<h3>'+esc(n.title)+'</h3>'+row.map(a=>'<p><b>'+esc(a.layer==='Economic'?'Economic rationale':a.layer==='Computational'?'Implementation':a.layer)+'</b><br>'+esc(a.note||C[a.card].desc)+'</p>').join('')+
+ (jump?'<button class="active" id="jumpMap">Explore · '+esc(maps().find(m=>m.map===jump.jump).title)+' →</button>':'')+
+ '<hr><small>ATLAS · CELL '+d.cell+' / '+d.start+'</small><p>'+esc(d.title)+'</p>'+signature(d)+
+ '<button data-k="'+n.card+'">Equations &amp; notes</button> <button data-k="'+n.card+'" data-j="'+d.start+'">Python ↗</button>'+
+ (params.length?'<hr><small>SCENARIO</small>'+params.map(k=>'<code>'+esc(k)+' = '+esc(JSON.stringify(Y[k])??'omitted')+'</code>').join(''):'')+
+ '<hr><small>RELATED CODE</small><div class="bar">'+[...new Set([...row.map(a=>a.card),...d.refs])].filter(k=>k!==n.card).map(link).join('')+'</div>';
+ if(page==='economy'||page==='compute'){
+ const other=page==='economy'?'compute':'economy';
+ side.insertAdjacentHTML('beforeend','<hr><button id="peerMap">⇄ '+(other==='compute'?'Algorithms &amp; MPI':'Economy')+'</button>');
+ $('peerMap').onclick=()=>go(other)
+ }
+ if(jump)$('jumpMap').onclick=()=>go(jump.jump);return}
+ let fields=['title','sub','icon','note','layer','card','jump','shape','width','height','color'];
+ side.innerHTML='<small>EDIT NODE · '+esc(n.id)+'</small><form id="nodeForm">'+fields.map(k=>{
+ let arr={icon:Object.keys(icons),layer:layers,card:keys,jump:['',...maps().map(m=>m.map)],shape:['light','round','box','ellipse']}[k];
+ return '<label>'+esc(({sub:'Subtitle',card:'Atlas card',jump:'Link to map',note:'Explanation',color:'Ink · #RRGGBB or blank'})[k]||k) + (arr?'<select name="'+k+'">'+options(arr,n[k])+'</select>':k==='note'?'<textarea name="note">'+esc(n.note)+'</textarea>':'<input name="'+k+'" value="'+esc(n[k]??'')+'" '+(k==='title'?'required maxlength="65"':k==='color'?'pattern="#[0-9a-fA-F]{6}"':'type="number" min="'+(k==='width'?145:70)+'" max="480" required')+'>')+'</label>'}).join('')+'<button class="active">Apply changes</button></form><hr><small>OUTGOING ARROWS</small>'+
+ edges().filter(e=>e.src===n.id).map(e=>'<p>'+esc(e.kind)+' → '+esc(node(e.dst).title)+' <button data-cut="'+esc(e.dst)+'">Remove</button></p>').join('')+
+ '<select id="dest" aria-label="Target">'+nodes().filter(a=>a!==n).map(a=>'<option value="'+esc(a.id)+'">'+esc(a.title)+'</option>').join('')+'</select><select id="kind" aria-label="Relationship"><option>sequence</option><option>implements</option><option>feedback</option><option>concept</option><option>order</option></select><button id="addEdge">Add arrow</button> <button class="danger" id="deleteN">Delete node</button>';
+ $('nodeForm').onsubmit=e=>{e.preventDefault();let v=Object.fromEntries(new FormData(e.target));if(!v.title.trim())return;checkpoint();Object.assign(n,v,{width:+v.width,height:+v.height});clamp(n);drawMap()};
+ $('deleteN').onclick=()=>{if(confirm('Delete this node and all its arrows?')){checkpoint();data=data.filter(a=>a!==n&&a.src!==n.id&&a.dst!==n.id);drawMap()}};
+ $('addEdge').onclick=()=>{let dst=$('dest').value;if(dst&&!edges().some(e=>e.src===n.id&&e.dst===dst)){checkpoint();data.push({src:n.id,dst,kind:$('kind').value});drawMap()}};
+ side.querySelectorAll('[data-cut]').forEach(b=>b.onclick=()=>{checkpoint();data=data.filter(e=>e.src!==n.id||e.dst!==b.dataset.cut);drawMap()})
+}
+function clamp(n){n.x=Math.max(n.width/2+10,n.x);n.y=Math.max(n.height/2+10,n.y)}
+window.drawMap=()=>{
+ if(!node(chosen))chosen=nodes()[0]?.id||'';
+ $('maptabs').innerHTML=maps().map((m,i)=>'<button data-page="'+esc(m.map)+'" class="'+(page===m.map?'active':'')+'">'+(m.map==='economy'||m.map==='compute'?'00':'0'+(['month','choice','memory'].indexOf(m.map)+1))+' · '+esc(m.title)+'</button>').join('');
+ $('question').textContent=maps().find(m=>m.map===page).question;
+ const overview=page==='economy'||page==='compute';
+ $('tapes').hidden=page!=='choice';if(page==='choice')tape();
+ $('layer').hidden=overview;
+ $('legendMap').innerHTML=overview?(page==='economy'?'Goods and uses  ·  27 countries  /  64 sectors':'Execution order  ·  Shared memory  /  MPI'):layers.slice(0,3).map((l,i)=>'<small class="badge" style="--ink:'+inks[i]+'">'+l+'</small>').join('');
+ $('editbar').hidden=!edit;$('editSwitch').textContent=edit?'Return to reading':'Edit mode';$('undoMap').disabled=!undo.length;
+ $('statusMap').textContent=dirty?'Export to keep your changes.':'Source · modelEU27_maps.yaml';
+ $('hint').textContent=edit?'Drag nodes to move them. Apply form changes before selecting another node. Export all maps to keep your work.':overview?(page==='economy'?'Orange paths carry inputs and capital into the next month. The dashed path indicates final use. Consumption is estimated in aggregate.':'Read across the top, then follow the arrows. The orange path returns updated firm state to the next month.'):'Solid arrows show the reading sequence. Dashed arrows connect a mechanism to its implementation. Select any node for details. ↗ opens another map via the panel.';
+ drawGraph();inspect();side.scrollTop=0
+};
+$('maptabs').onclick=e=>{if(e.target.dataset.page)go(e.target.dataset.page)};
+$('layer').onchange=()=>{chosen=nodes().find(n=>n.layer===view())?.id||chosen;drawMap()};
+$('editSwitch').onclick=()=>{edit=!edit;drawMap()};
+$('plus').onclick=()=>{zoom=Math.min(3,zoom+.25);drawGraph()};$('minus').onclick=()=>{zoom=Math.max(.5,zoom-.25);drawGraph()};$('fit').onclick=()=>{zoom=1;drawGraph();svg.style.minWidth='0'};
+function point(e){return new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse())}
+svg.onpointerdown=e=>{let g=e.target.closest('[data-node]');if(!g)return;let n=node(g.dataset.node),p=point(e);chosen=n.id;if(edit){svg.setPointerCapture(e.pointerId);drag={n,x:p.x-n.x,y:p.y-n.y,g}}};
+svg.onpointermove=e=>{if(!drag)return;let p=point(e),{n,x,y,g}=drag;if(!drag.moved){if(Math.hypot(p.x-x-n.x,p.y-y-n.y)<4)return;checkpoint();drag.moved=true}n.x=Math.round(p.x-x);n.y=Math.round(p.y-y);clamp(n);g.setAttribute('transform','translate('+n.x+' '+n.y+')')};
+svg.onpointerup=svg.onpointercancel=e=>{if(drag||e.target.closest('[data-node]')){drag=null;drawMap()}};
+svg.onkeydown=e=>{if(e.key==='Enter'&&e.target.dataset.node){chosen=e.target.dataset.node;drawMap()}};
+$('newNode').onclick=()=>{checkpoint();chosen='n'+Date.now();let y=Math.max(0,...nodes().map(a=>a.y+a.height/2))+75;data.push({id:chosen,page,title:'New node',x:135,y,layer:'Economic',card:'clock',note:'',jump:'',width:222,height:82,color:'',shape:'light'});drawMap();$('viewport').scrollTop=$('viewport').scrollHeight};
+$('undoMap').onclick=()=>{if(undo.length){[data,page,chosen]=JSON.parse(undo.pop());dirty=true;drawMap()}};
+$('exportMap').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data.map(x=>'- '+JSON.stringify(x)).join('\n')+'\n'],{type:'text/yaml'}));a.download='modelEU27_maps.yaml';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);dirty=false;$('statusMap').textContent='Exported · replace atlas/modelEU27_maps.yaml and rebuild.'};
+$('importMap').onclick=()=>$('fileMap').click();
+$('fileMap').onchange=async e=>{try{
+ let file=e.target.files[0];if(!file)return;let arr=(await file.text()).split(/\r?\n/).filter(s=>s.trim()&&!s.trim().startsWith('#')).map(s=>{if(!s.startsWith('- '))throw Error();return JSON.parse(s.slice(2))});
+ let ids=new Map(),pages=new Set(),safe=s=>typeof s==='string'&&/^[\w-]+$/.test(s);
+ for(let m of arr.filter(a=>a.map)){if(!safe(m.map)||pages.has(m.map)||!m.title||!m.question)throw Error();pages.add(m.map)}
+ if(!pages.size)throw Error();for(const a of arr){if(a.via&&(!Array.isArray(a.via)||!a.via.every(v=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite))))throw Error();if(a.icon&&!Object.hasOwn(icons,a.icon))throw Error()}
+ for(let n of arr.filter(a=>a.id)){if(n.width>1200||n.height>1200||n.title?.length>120||!safe(n.id)||ids.has(n.id)||!pages.has(n.page)||!keys.includes(n.card)||!layers.includes(n.layer)||!['light','round','ellipse','box'].includes(n.shape)||![n.x,n.y,n.width,n.height].every(Number.isFinite)||n.width<145||n.height<70||typeof n.title!=='string'||typeof n.note!=='string'||(n.jump&&!pages.has(n.jump))||!/^($|#[0-9a-f]{6}$)/i.test(n.color))throw Error();ids.set(n.id,n.page)}
+ for(let a of arr)if(!a.id&&!a.map&&(!ids.has(a.src)||ids.get(a.src)!==ids.get(a.dst)||!['sequence','implements','feedback','concept','order'].includes(a.kind)))throw Error();
+ if(!pages.has('economy')&&['month','choice','memory'].every(k=>pages.has(k))){
+ const keep=initial.filter(a=>['economy','compute'].includes(a.map||a.page)||a.src&&initial.some(n=>n.id===a.src&&['economy','compute'].includes(n.page)));
+ if(keep.some(a=>a.id&&ids.has(a.id)))throw Error();
+ for(const a of arr.filter(a=>a.id)){a.icon=initial.find(n=>n.id===a.id)?.icon||'circle';a.sub=''}
+ arr=[...structuredClone(keep),...arr]
+ }
+ checkpoint();data=arr;go(arr.find(a=>a.map).map)
+ }catch{alert('Use the YAML exported by this editor, one JSON object per line. Check node IDs, cards and arrows.')}finally{e.target.value=''}};
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+$('offsetM').oninput=tape;mode=6;render()
+})();
+</script>

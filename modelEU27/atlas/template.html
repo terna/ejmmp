@@ -8,14 +8,14 @@ nav{flex-wrap:wrap;gap:4px 21px}nav button{font-size:15px}
 .math{margin:18px 0;background:#f3f6f5;padding:16px;border-left:4px solid var(--tone);border-radius:5px}.eq{font:20px/1.7 'STIX Two Math','Cambria Math','Times New Roman',serif;overflow-wrap:anywhere;padding:6px 0}.eq sub{font-size:72%;vertical-align:-.28em}.math .explain{font-size:15px;line-height:1.55;margin:6px 0 10px}.warn{background:#ffefd6;color:#78340b;padding:12px}.symbol{display:grid;grid-template-columns:85px 1fr;border-top:1px solid #c9d6d3;padding:10px 0;gap:6px;font-size:15px;overflow-wrap:anywhere}.symbol strong{font:22px Georgia;color:#0c5859}.symbol button{padding:3px 6px;margin:6px 4px 0 0;font-size:12px}.math details summary{margin:12px 0 0}.pager{display:flex;justify-content:space-between;margin:16px 0}.pager button{max-width:48%}
 @media(max-width:600px){nav{gap:0 14px}nav button{font-size:13px;padding:7px 0}.eq{font-size:18px}.symbol{grid-template-columns:58px 1fr}.math{padding:10px}.section{font-size:23px}}
 </style>
-<header><div><aside><b>modelEU27 &nbsp; / &nbsp; Code atlas · 03</b><span>Eleonora Priori &amp; Pietro Terna · Model authors</span></aside>
+<header><div><aside><b>modelEU27 &nbsp; / &nbsp; Code atlas · Explore</b><span>Eleonora Priori &amp; Pietro Terna · Model authors</span></aside>
 <h1>Inside <span>modelEU27</span></h1>From economic assumptions to Python and MPI
 <nav id="tabs"></nav></div></header>
 <main><div class="filter"><input type="search" id="q" placeholder="Search functions, concepts or code…" aria-label="Search"><select id="group" aria-label="Topic"><option value="">All topics</option></select><button id="reset">Reset</button></div><div id="count" aria-live="polite"></div><div id="list"></div><footer id="footer"></footer></main>
 <dialog id="modal"><div class="row"><button id="prev">← Back</button><small id="label"></small><button id="closeBtn">Close ×</button></div><article id="body"></article></dialog>
 <script>
 const {symbols:SY,cards:C,config:Y,events:E,name:filename}=/*PAYLOAD*/;
-const $=s=>document.getElementById(s),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),keys=Object.keys(C),views=['Browse','Follow a month','MPI & memory','YAML parameters','Follow the code','Legend'],colors=['#1b716c','#8d5021','#40568b','#8a3853','#3d6550','#775125','#5f5086'];
+const $=s=>document.getElementById(s),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),keys=Object.keys(C),views=['Explore the model steps','Follow a month','MPI & memory','YAML parameters','Follow the code','Legend','The map of the model'],colors=['#1b716c','#8d5021','#40568b','#8a3853','#3d6550','#775125','#5f5086'];
 let mode=0,visible=[],trail=[],groups=[...new Set(keys.map(k=>C[k].group))],modal=$('modal');
 $('group').innerHTML+=groups.map(g=>'<option>'+g+'</option>').join('');
 $('footer').textContent=filename+' · Cells and lines start at 1 in the annotated notebook. Static reading of the source. No simulation results are generated here.';
@@ -64,7 +64,9 @@ function matches(s){s=s.toLowerCase();return terms().every(w=>s.includes(w))}
 const phase=[['subsets','00 · Once at tick 0'],['supply','01 · 0.10'],['demand','02 · 0.20'],['markets','03 · 0.35'],['refill','03a · Intermediates'],['investment','03b · Investment'],['exports','03c · Residual stock'],['capital','04 · 0.355'],['countries','05 · 0.36'],['reduce','06 · 0.40'],['report','07 · 0.70'],['csv','07a · History']];
 const why={metadata:['Initialize shared arrays'],atomic:['Finish compiling the C helper'],publish:['Publish all firm attributes'],snapshot:['Wait for production','Publish the output snapshot'],refill:['Publish refill needs','Complete the last round','Publish refreshed stock','Finish assigning suppliers','Finish purchases before imports'],investment:['Publish orders','Complete the last round','Publish refreshed stock','Finish assigning suppliers','Finish purchases before imports'],special:['Save local residuals','Finish dedicated construction purchases'],exports:['Wait for purchases','Complete export accounting'],close:['Wait before freeing windows']};
 function render(){
- $('tabs').innerHTML=[0,4,1,2,3,5].map(i=>'<button data-mode="'+i+'" class="'+(mode==i?'on':'')+'">'+views[i]+'</button>').join('');
+ $('tabs').innerHTML=[6,0,4,1,2,3,5].map(i=>'<button data-mode="'+i+'" class="'+(mode==i?'on':'')+'">'+views[i]+'</button>').join('');
+ document.body.classList.toggle('exploring',mode===6);
+ if(mode===6){window.drawMap();return}
  $('group').hidden=mode>1&&mode!==4;
  let ok=k=>{let d=C[k];return (!$('group').value||$('group').value===d.group)&&matches([k,d.title,d.group,d.desc,d.detail,...d.math,...d.params,...d.lines].join(' '))};
  let out=[],msg=''; visible=keys.filter(ok);
@@ -93,4 +95,4 @@ function openCard(k,j=0,push=true){if(push)trail.push([k,j]);let d=C[k];$('label
 document.addEventListener('click',e=>{let t=e.target.closest('button');if(!t)return;if(t.dataset.k)openCard(t.dataset.k,+t.dataset.j||0);if(t.dataset.mode!==undefined){mode=+t.dataset.mode;reset()}});
 function reset(){$('q').value=$('group').value='';render()}
 $('q').oninput=$('group').onchange=render;$('reset').onclick=reset;$('closeBtn').onclick=()=>modal.close();modal.onclose=()=>trail=[];$('prev').onclick=()=>{trail.pop();openCard(...trail.at(-1),false)};render()
-</script></html>
+</script><!--EXPLORE--></html>
